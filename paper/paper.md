@@ -1,64 +1,65 @@
 ---
-title: 'PHANTOM: Profile and Halo Analysis for Numerous Theoretical Dark Matter Observables'
+title: 'PHANTOM: A MATLAB toolbox connecting linear field statistics to dark matter halo observables'
 tags:
   - MATLAB
-  - dark matter
-  - halo profiles
-  - astrophysics
+  - Octave
   - cosmology
-  - NFW
-  - soliton
-  - ultra-light dark matter
+  - dark matter
+  - halo model
+  - Lambda-Cold Dark Matter
+  - fuzzy dark matter
+  - warm dark matter
 authors:
-  - name: Thaher Al-Saleh
-    orcid: 0000-0000-0000-0000
+  - name: Mohammad Abu Thaher Chowdhury
+    orcid: 0000-0002-7578-6832
     affiliation: 1
 affiliations:
-  - name: Department of Physics, Applied Physics and Astronomy, Rensselaer Polytechnic Institute, Troy, NY, USA
+  - name: Department of Physics, Applied Physics, and Astronomy, Rensselaer Polytechnic Institute, Troy, NY, USA
     index: 1
-date: 28 April 2026
+date: 11 December 2026
 bibliography: paper.bib
 ---
 
 # Summary
 
-`PHANTOM` (Profile and Halo Analysis for Numerous Theoretical Dark Matter Observables) is an open-source MATLAB toolbox for computing, fitting, and comparing theoretical dark matter halo density profiles. The software consolidates a broad set of well-established analytical profile models—including NFW, Hernquist, Burkert, Einasto, and ultra-light dark matter (ULDM) soliton profiles—into a single, unified, and user-friendly framework. `PHANTOM` enables researchers and students to rapidly evaluate radial density distributions, enclosed mass functions, circular velocity curves, and related observables without the overhead of re-implementing standard equations from scratch across individual research projects.
+PHANTOM (Profile and Halo Analysis for Numerous Theoretical dark Matter Observables) is a MATLAB toolbox that computes dark matter halo quantities starting from the linear density field. A cosmology module supplies the background expansion, the linear growth factor, the linear matter power spectrum, the density variance, and the correlation function. A halo module builds on these to provide halo mass functions, linear halo bias, density profiles, and concentration–mass relations. Cold (CDM), warm (WDM), and fuzzy dark matter (FDM) scenarios are supported. From the resulting halo structure, the toolbox returns enclosed mass, circular velocity, projected surface density, line-of-sight velocity dispersion, and lensing convergence on user-defined grids. The functions also run under GNU Octave. The code is released under the MIT licence.
 
-# Statement of Need
+# Statement of need
 
-Dark matter halo profiling is a foundational task in observational and theoretical astrophysics, underpinning studies of galaxy rotation curves, gravitational lensing, satellite galaxy populations, and constraints on dark matter particle models. Despite the maturity of the field, no unified open-source MATLAB package previously existed that brings together the full suite of commonly used halo profile models alongside their key derived observables. Researchers working in MATLAB—particularly those in instrumentation-heavy or data-analysis workflows—have historically been forced to implement these profiles individually, often without standardized validation or cross-comparison capability.
+Halo density profiles, mass functions, and concentration–mass relations enter the dynamical modelling of galaxies, gravitational lensing analyses, and the interpretation of large-scale structure surveys. These prescriptions must be implemented in software before they can be applied to data. Many instrument models, survey pipelines, and fitting codes in astronomy are written in MATLAB. Researchers working in that environment have either ported output from Python packages by hand or reimplemented published fitting functions piecemeal, and each route requires its own validation. PHANTOM provides these models natively in MATLAB, so that cosmology, halo statistics, and halo structure can be called from within existing analysis pipelines. It also covers WDM and FDM, including the soliton–NFW composite halo profile [@Schive:2014] that the Python packages named below do not provide. The intended users are researchers whose analysis code already runs in MATLAB or Octave and who need halo calculations for CDM, WDM, and FDM in one code base.
 
-`PHANTOM` addresses this gap by providing a modular, well-documented MATLAB codebase that implements multiple halo density profiles within a consistent interface. This is particularly valuable for:
+# State of the field
 
-- Graduate students and newcomers to dark matter astrophysics who need a reliable reference implementation
-- Researchers fitting observed rotation curves or lensing data to theoretical profiles
-- Projects exploring ULDM or fuzzy dark matter (FDM) scenarios, where the soliton core profile is critical
-- Rapid prototyping and cross-model comparison without switching computational environments
+The Python package `colossus` [@Diemer:2018] collects cosmology, large-scale structure, and halo calculations behind a single interface. The packages `hmf` [@Murray:2013] and `halomod` [@Murray:2021] provide halo mass function and halo model calculations. To the author's knowledge, no public MATLAB package offers an equivalent set of models. PHANTOM therefore reimplements the shared models natively and checks them against these Python packages, rather than wrapping them. It adds WDM and FDM mass functions, bias, concentration relations, and the FDM soliton–halo profile. Contributing the models to `colossus` instead was not suitable, because the goal is a package that MATLAB users can call without a Python installation.
 
-Existing tools such as `pyHalo` [@gilman2020], `profiley` [@sifon2020], and `halomod` [@murray2021] are Python-based and serve overlapping but distinct purposes (e.g., lensing population rendering, Fourier-space halo modeling). `PHANTOM` uniquely targets the MATLAB ecosystem with a focus on direct profile evaluation and observable computation, complementing rather than duplicating these tools.
+# Software design
 
-# Software Description
+PHANTOM is a modular collection of functions arranged in five layers (\autoref{fig:arch}). A single `cosmology` structure sits at the base. It stores the input parameters as scalar fields and the derived quantities (expansion rate, growth, power spectrum) as function handles. The structure is built once and passed as an argument to every downstream function. This avoids global state and allows several cosmologies to coexist in one session. Field statistics feed halo statistics, which feed halo structure, and the profile-derived observables sit at the end of the call graph and depend on no higher module.
 
-`PHANTOM` is implemented entirely in MATLAB and requires no external toolboxes beyond base MATLAB. The package is structured around a set of profile functions, each accepting a radial coordinate array and a parameter structure, and returning the corresponding density, enclosed mass, or circular velocity. Key implemented profiles include:
+![Software architecture of PHANTOM. Arrows indicate data flow from the cosmology structure to the profile-derived observables.\label{fig:arch}](figures/architecture.png)
 
-- **NFW profile** [@navarro1997]: \(ho(r) = rac{ho_s}{(r/r_s)(1 + r/r_s)^2}\)
-- **Hernquist profile** [@hernquist1990]: \(ho(r) = rac{M}{2\pi} rac{a}{r(r+a)^3}\)
-- **Burkert profile** [@burkert1995]: a cored isothermal profile widely used for dwarf galaxies
-- **Einasto profile** [@einasto1965]: a flexible exponential form commonly fit to N-body simulations
-- **ULDM soliton profile** [@schive2014]: \(ho(r) = ho_c \left[1 + 0.091\left(r/r_cight)^2ight]^{-8}\), describing the quantum pressure-supported core in fuzzy dark matter models
+New models are added through string-keyed dispatcher functions. A contributor implements the dispatcher interface and adds an entry to the relevant switch block, so calling scripts remain unchanged. The current release contains 8 linear power spectrum models, 27 halo mass functions, 13 halo bias models, 15 concentration–mass relations, and 4 CDM and 3 FDM density profiles. The power spectrum can also be supplied by CAMB [@Lewis:2000] or axionCAMB [@Hlozek:2015] through an optional Python bridge. The full list of implemented models, with the primary reference for each, is given in the online documentation and an extended description is available on arXiv [@Chowdhury:2026]. The core modules require MATLAB R2021b or later and no additional MATLAB toolboxes.
 
-Each profile module is accompanied by functions to compute the enclosed mass \(M(<r)\) and circular velocity \(V_c(r) = \sqrt{GM(<r)/r}\), enabling direct comparison to observed galaxy rotation curves. The software also includes example scripts demonstrating profile fitting workflows.
+Two design choices prioritise numerical transparency over speed. The variance $\sigma(R,z)$ is obtained by direct numerical integration, and the concentration–mass relation is solved by root finding at every call. `colossus` instead precomputes interpolation tables. On a single laptop core, PHANTOM is faster than `colossus` for the power spectrum but slower for the other tested quantities, by a factor of about 2 to 50 depending on the module (for example 0.114 s against 0.0034 s for the Ishiyama et al. concentration model). These timings remain adequate for single-halo analysis, profile fitting, and moderate parameter sweeps in mass and redshift.
 
-# Research Context
+# Validation and example
 
-The implementation of the ULDM soliton profile is of particular relevance in the context of current observational tests of fuzzy dark matter. Recent work using strong gravitational lensing flux ratios from quadruply imaged quasars has placed constraints on ULDM particle masses, favoring CDM over ULDM with boson masses \(m_\psi < 10^{-21.5}\) eV at odds of 4:1 to 8:1 [@laroche2022]. Similarly, cosmic shear analyses using DES Year 1 data have set lower limits of \(\log_{10}(m/	ext{eV}) > -23\) at 95% confidence [@dentler2022]. `PHANTOM` provides the profile infrastructure necessary to rapidly reproduce and extend such analyses in MATLAB.
+The `tests/` directory contains unit tests for the public functions, and `examples/` contains reference scripts. Core routines were compared with `colossus`, `hmf`, and `halomod` for models shared between the codes. The Eisenstein–Hu power spectra [@Eisenstein:1998] agree with `colossus` to better than 0.03 per cent over $10^{-4} \le k \le 10^{2}\,h\,\mathrm{Mpc}^{-1}$. The variance agrees to within about 0.2 per cent over most of the radial range and to within 2 per cent against `hmf`. Halo mass functions, such as the Tinker et al. fit [@Tinker:2008], agree at the sub-percent level for $10^{8} \lesssim M/(h^{-1}M_\odot) \lesssim 10^{14}$. NFW and Hernquist profiles agree to 0.1 per cent, and concentration–mass relations agree to better than 1 to 2 per cent for $10^{8}$ to $10^{15}\,h^{-1}M_\odot$, including the Ishiyama et al. calibration [@Ishiyama:2021]. The correlation function agrees to within 1.5 per cent, with the largest deviations at the zero crossing near $100\,h^{-1}\mathrm{Mpc}$, where the relative error is ill-defined.
 
-# Availability
+The example in \autoref{fig:rot} builds circular-velocity curves for two SPARC galaxies from a single call per halo. It compares an NFW profile with a soliton–NFW composite, using the core–halo mass relation [@Schive:2014] and a concentration drawn from the CDM relation. The halo and boson masses are illustrative choices and are not constraints on the dark matter content of these systems.
 
-`PHANTOM` is freely available under the MIT License on GitHub at [https://github.com/matc-thaher/PHANTOM](https://github.com/matc-thaher/PHANTOM) and archived on Zenodo with DOI `10.5281/ZENODO.19700919`. The package is also listed on MATLAB Central File Exchange.
+![Circular-velocity curves for NGC 2403 and UGCA 442 computed with PHANTOM, with an NFW halo (blue) and a soliton–NFW composite (red).\label{fig:rot}](figures/rotation_curves.png)  
+
+# Research impact
+
+PHANTOM is released on GitHub and archived on Zenodo, and an extended description is available on arXiv [@Chowdhury:2026]. It is used in the author's research on fuzzy dark matter. It supplies the halo properties for the study "Cosmological Evolution of Soliton-Halo Assembly and its Impact on the Diversity of Low-Mass Structures in Fuzzy Dark Matter" [@Chowdhury:inprep], which is complete and under co-author review. The author is using it to read halo properties for a second project and continues to extend the repository as that work proceeds.
+
+# AI usage disclosure
+
+Generative AI was used in a limited, supporting role during the development of PHANTOM. Claude Sonnet (versions 4 to 5, and currently version 5.5) was used to write the documentation text inside the code, meaning the header comments, function descriptions, and inline comments that explain what each function does. It was also used occasionally to clean up existing code, for example to tidy formatting and improve readability. It was not used to write the code logic, to derive or implement any equation, or to select the models and numerical methods. The author wrote these and takes full responsibility for them. The author reviewed all AI-written documentation and cleaned-up code individually before it entered the repository. The author also runs the code regularly in his own research and updates it as part of that work. The numerical results reported in this paper come from the unit tests and from comparisons with independent codes (`colossus`, `hmf`, and `halomod`), and they do not depend on AI-generated content.
 
 # Acknowledgements
 
-The author thanks the Department of Physics, Applied Physics and Astronomy at Rensselaer Polytechnic Institute for institutional support.
+The author thanks the developers of `colossus`, whose implementation served as the primary validation benchmark, and the developers of CAMB and axionCAMB. This work received no external funding.
 
 # References
